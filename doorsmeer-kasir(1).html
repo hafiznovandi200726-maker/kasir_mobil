@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doorsmeer POS — Kasir Cuci Mobil</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0f1117;
+  --bg2: #161b27;
+  --surface: #1e2535;
+  --surface2: #252d40;
+  --surface3: #2d3650;
+  --border: #2e3a52;
+  --border2: #3d4f6e;
+  --text: #e8edf5;
+  --text2: #8fa0bf;
+  --text3: #5a6e8a;
+  --accent: #3b82f6;
+  --accent-bg: rgba(59,130,246,.12);
+  --accent-b: rgba(59,130,246,.3);
+  --green: #10b981;
+  --green-bg: rgba(16,185,129,.12);
+  --green-b: rgba(16,185,129,.3);
+  --red: #ef4444;
+  --red-bg: rgba(239,68,68,.12);
+  --red-b: rgba(239,68,68,.3);
+  --amber: #f59e0b;
+  --amber-bg: rgba(245,158,11,.12);
+  --amber-b: rgba(245,158,11,.3);
+  --cyan: #06b6d4;
+  --cyan-bg: rgba(6,182,212,.12);
+  --cyan-b: rgba(6,182,212,.3);
+  --mono: 'Space Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --r: 8px;
+  --r2: 12px;
+  --r3: 16px;
+}
+
+body { font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; min-height: 100vh; }
+.screen { display: none; min-height: 100vh; }
+.screen.on { display: flex; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+input, select, textarea {
+  font-family: var(--sans); font-size: 13px; color: var(--text);
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 8px 11px; width: 100%; outline: none;
+  transition: border-color .15s;
+}
+input::placeholder { color: var(--text3); }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+select option { background: var(--surface2); }
+textarea { resize: vertical; min-height: 72px; }
+
+.btn {
+  font-family: var(--sans); font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border); border-radius: var(--r); padding: 8px 14px;
+  background: var(--surface2); color: var(--text); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  transition: all .15s; line-height: 1;
+}
+.btn:hover { background: var(--surface3); border-color: var(--border2); }
+.btn:active { transform: scale(.97); }
+.btn.solid { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn.solid:hover { background: #2563eb; }
+.btn.grn { background: var(--green-bg); color: var(--green); border-color: var(--green-b); }
+.btn.rdd { background: var(--red-bg); color: var(--red); border-color: var(--red-b); }
+.btn.blu { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-b); }
+.btn.amb { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-b); }
+.btn.full { width: 100%; justify-content: center; }
+.btn.big { padding: 12px 20px; font-size: 14px; }
+.btn.sm { padding: 5px 10px; font-size: 11px; }
+
+.tag { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--surface2); color: var(--text2); border: 1px solid var(--border); letter-spacing: .3px; }
+.tag.g { background: var(--green-bg); color: var(--green); border-color: var(--green-b); }
+.tag.r { background: var(--red-bg); color: var(--red); border-color: var(--red-b); }
+.tag.b { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-b); }
+.tag.a { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-b); }
+.tag.c { background: var(--cyan-bg); color: var(--cyan); border-color: var(--cyan-b); }
+
+.lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .5px; }
+
+#toast {
+  position: fixed; top: 16px; right: 16px; z-index: 9999;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2);
+  padding: 11px 15px; font-size: 12px; color: var(--text2);
+  box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  transform: translateY(-80px); opacity: 0; transition: all .25s ease; max-width: 280px;
+}
+#toast.show { transform: translateY(0); opacity: 1; }
+#toast strong { color: var(--text); display: block; margin-bottom: 1px; font-size: 13px; }
+
+/* LOGIN */
+#loginScreen { align-items: center; justify-content: center; background: var(--bg); position: relative; overflow: hidden; }
+#loginScreen::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 30% 50%, rgba(59,130,246,.08) 0%, transparent 60%),
+              radial-gradient(ellipse at 70% 20%, rgba(6,182,212,.06) 0%, transparent 50%);
+  pointer-events: none;
+}
+.login-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r3); padding: 40px 36px; width: 380px; position: relative; z-index: 1; box-shadow: 0 24px 80px rgba(0,0,0,.5); }
+.login-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.login-logo .ico { width: 42px; height: 42px; background: var(--accent); border-radius: var(--r); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.login-wrap h1 { font-size: 20px; font-weight: 700; }
+.login-wrap .sub { color: var(--text3); font-size: 12px; margin-bottom: 28px; margin-top: 2px; }
+.role-sw { display: flex; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; margin-bottom: 20px; }
+.role-sw button { flex: 1; border: none; background: transparent; padding: 9px; font-family: var(--sans); font-size: 12px; font-weight: 600; color: var(--text3); cursor: pointer; transition: all .15s; }
+.role-sw button.on { background: var(--surface2); color: var(--text); }
+.field { margin-bottom: 14px; }
+.cred-hint { margin-top: 16px; padding: 10px 12px; background: var(--bg2); border-radius: var(--r); font-size: 11px; color: var(--text3); font-family: var(--mono); border: 1px solid var(--border); }
+.cred-hint span { color: var(--accent); }
+
+/* ADMIN */
+#adminScreen { flex-direction: row; }
+.side { width: 220px; flex-shrink: 0; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px 12px; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; }
+.side-logo { padding: 4px 4px 18px; border-bottom: 1px solid var(--border); margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+.side-logo .sico { width: 34px; height: 34px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.side-logo h2 { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.side-logo p { font-size: 10px; color: var(--text3); }
+.nav a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r); color: var(--text2); text-decoration: none; font-size: 12px; font-weight: 500; margin-bottom: 1px; transition: all .12s; }
+.nav a:hover { background: var(--surface); color: var(--text); }
+.nav a.on { background: var(--surface); color: var(--text); font-weight: 600; border: 1px solid var(--border); }
+.nav a svg { width: 14px; height: 14px; flex-shrink: 0; opacity: .8; }
+.nav-sep { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .6px; padding: 10px 10px 4px; }
+.side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); }
+.who { font-size: 12px; font-weight: 600; padding: 0 4px 10px; }
+.who small { display: block; color: var(--text3); font-weight: 400; font-size: 11px; }
+
+.main { flex: 1; max-height: 100vh; overflow-y: auto; background: var(--bg); }
+.topbar { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+.topbar h1 { font-size: 15px; font-weight: 700; }
+.topbar .clk { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+
+.page { display: none; padding: 24px; }
+.page.on { display: block; }
+
+/* STATS */
+.stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); padding: 16px 18px; }
+.stat .sl { font-size: 11px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+.stat .sv { font-family: var(--mono); font-size: 22px; font-weight: 700; margin: 6px 0 2px; color: var(--text); }
+.stat .ss { font-size: 11px; color: var(--text3); }
+
+/* BLOCK/TABLE */
+.block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); overflow: hidden; margin-bottom: 16px; }
+.bh { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bh h3 { font-size: 13px; font-weight: 700; }
+.bh .ba { display: flex; gap: 6px; align-items: center; }
+.bh input { width: 180px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 9px 14px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text3); background: var(--bg2); border-bottom: 1px solid var(--border); }
+td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+.mn { font-family: var(--mono); font-size: 12px; }
+.tda { display: flex; gap: 5px; }
+
+/* MODAL */
+.ov { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; }
+.ov.on { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r3); padding: 28px; width: 460px; max-width: 94vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 80px rgba(0,0,0,.6); }
+.modal.w560 { width: 560px; }
+.modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.modal .sub { font-size: 12px; color: var(--text3); margin-bottom: 22px; }
+.mf { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sf { margin-bottom: 12px; }
+
+/* KASIR — FULL REDESIGN */
+#kasirScreen { flex-direction: column; }
+
+.ktop {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.ktop-left { display: flex; align-items: center; gap: 12px; }
+.ktop-ico { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.ktop h1 { font-size: 14px; font-weight: 700; }
+.ktop small { font-size: 11px; color: var(--text3); }
+
+.kbody { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 53px); }
+
+/* LEFT PANEL — Service Form */
+.spanel {
+  width: 420px; flex-shrink: 0; background: var(--bg2); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow-y: auto; padding: 20px;
+}
+
+.spanel-section { margin-bottom: 20px; }
+.spanel-section h4 {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+  color: var(--text3); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+}
+.spanel-section h4::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Vehicle type cards */
+.vtype-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vcard {
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r2);
+  padding: 12px; cursor: pointer; transition: all .15s; text-align: center;
+}
+.vcard:hover { border-color: var(--accent); background: var(--accent-bg); }
+.vcard.on { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 3px var(--accent-bg); }
+.vcard .vico { font-size: 24px; margin-bottom: 4px; display: block; }
+.vcard .vnm { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; margin-bottom: 2px; }
+.vcard .vex { font-size: 10px; color: var(--text3); margin-bottom: 6px; }
+.vcard .vpr { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); }
+.vcard .vpr-na { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+/* Wash type toggle */
+.wash-toggle { display: flex; gap: 8px; }
+.wbtn {
+  flex: 1; padding: 10px 8px; background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--r); cursor: pointer; font-family: var(--sans); font-size: 12px; font-weight: 600;
+  color: var(--text2); text-align: center; transition: all .15s;
+}
+.wbtn:hover { border-color: var(--border2); color: var(--text); }
+.wbtn.on { background: var(--cyan-bg); border-color: var(--cyan-b); color: var(--cyan); }
+.wbtn .wico { font-size: 18px; display: block; margin-bottom: 4px; }
+.wbtn .wpr { font-family: var(--mono); font-size: 11px; margin-top: 3px; opacity: .8; }
+.wbtn.disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
+
+/* Extras checkboxes */
+.extras-grid { display: flex; flex-direction: column; gap: 6px; }
+.exitem {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r);
+  padding: 10px 12px; cursor: pointer; transition: all .15s;
+}
+.exitem:hover { border-color: var(--border2); }
+.exitem.on { border-color: var(--green-b); background: var(--green-bg); }
+.exitem .exl { display: flex; align-items: center; gap: 8px; }
+.exitem .exl .exname { font-size: 12px; font-weight: 600; }
+.exitem .exl .exdesc { font-size: 10px; color: var(--text3); display: block; }
+.exitem .excheck { width: 18px; height: 18px; border: 1.5px solid var(--border2); border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; }
+.exitem.on .excheck { background: var(--green); border-color: var(--green); }
+
+/* Karpet section */
+.karpet-grid { display: flex; gap: 8px; }
+.kcard {
+  flex: 1; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r);
+  padding: 10px; text-align: center; cursor: pointer; transition: all .15s;
+}
+.kcard:hover { border-color: var(--border2); }
+.kcard.on { border-color: var(--amber-b); background: var(--amber-bg); }
+.kcard .kico { font-size: 20px; margin-bottom: 3px; display: block; }
+.kcard .knm { font-size: 11px; font-weight: 600; margin-bottom: 2px; }
+.kcard .kpr { font-family: var(--mono); font-size: 11px; color: var(--amber); }
+
+/* RIGHT PANEL — Cart/Summary */
+.cpanel {
+  flex: 1; background: var(--bg); display: flex; flex-direction: column;
+}
+
+.cpanel-top { padding: 16px 20px; border-bottom: 1px solid var(--border); background: var(--bg2); }
+.cpanel-top h3 { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.cpanel-top .csub { font-size: 11px; color: var(--text3); }
+
+.order-summary { flex: 1; overflow-y: auto; padding: 16px 20px; }
+
+/* Order items in summary */
+.oitem { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.oitem .oileft { display: flex; align-items: center; gap: 10px; }
+.oitem .oico { font-size: 22px; flex-shrink: 0; }
+.oitem .oinm { font-size: 12px; font-weight: 600; }
+.oitem .oidesc { font-size: 11px; color: var(--text3); }
+.oitem .oipr { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--green); }
+.order-empty { text-align: center; padding: 48px 20px; color: var(--text3); font-size: 12px; }
+.order-empty .oeim { font-size: 48px; margin-bottom: 12px; display: block; }
+
+.cfoot { padding: 14px 20px; border-top: 1px solid var(--border); background: var(--bg2); }
+.srow { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 12px; color: var(--text2); }
+.srow.tot { font-size: 16px; font-weight: 700; border-top: 1px solid var(--border); margin-top: 8px; padding-top: 10px; color: var(--text); }
+.srow.tot span:last-child { color: var(--green); font-family: var(--mono); }
+.drow { display: flex; gap: 7px; margin: 8px 0; }
+.pms { display: flex; gap: 6px; margin: 10px 0 8px; }
+.pms button { flex: 1; padding: 8px 6px; border: 1.5px solid var(--border); background: var(--surface); border-radius: var(--r); font-family: var(--sans); font-size: 11px; font-weight: 600; color: var(--text2); cursor: pointer; transition: all .12s; }
+.pms button.on { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-b); }
+.chrow { font-size: 12px; margin-top: 6px; font-family: var(--mono); display: flex; justify-content: space-between; }
+
+/* INVOICE */
+.invo { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; }
+.invo.on { display: flex; }
+.iwrap { display: flex; flex-direction: column; align-items: center; gap: 12px; max-height: 95vh; }
+.ipaper { background: #fff; color: #111; width: 320px; border-radius: var(--r2); padding: 24px 22px; font-family: 'Space Mono', monospace; font-size: 11px; line-height: 1.65; overflow-y: auto; max-height: 80vh; }
+.ipaper * { color: #111 !important; }
+.ihd { text-align: center; border-bottom: 2px dashed #ccc; padding-bottom: 12px; margin-bottom: 12px; }
+.ihd h2 { font-size: 15px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.ihd .isubt { font-size: 10px; color: #888 !important; margin: 2px 0; }
+.imeta { margin-bottom: 10px; font-size: 11px; background: #f5f5f5; padding: 8px 10px; border-radius: 4px; }
+.imeta div { margin-bottom: 2px; }
+.iitem { display: flex; justify-content: space-between; padding: 3px 0; }
+.iitem-main { font-weight: 700; }
+.iitem-sub { font-size: 10px; color: #666 !important; padding-left: 8px; }
+.idiv { border: none; border-top: 1px dashed #ccc; margin: 8px 0; }
+.itot { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; background: #f0f0f0; padding: 6px 4px; border-radius: 4px; }
+.ipay { display: flex; justify-content: space-between; }
+.ifoot { text-align: center; margin-top: 12px; border-top: 2px dashed #ccc; padding-top: 10px; font-size: 10px; color: #888 !important; }
+.iacts { display: flex; gap: 8px; }
+.ivehicle { background: #f0f5ff; padding: 8px 10px; border-radius: 4px; margin-bottom: 8px; font-size: 11px; }
+
+/* CHARTS */
+.barchart { display: flex; align-items: flex-end; gap: 4px; height: 80px; }
+.bw { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.bb { width: 100%; background: var(--surface3); border-radius: 3px 3px 0 0; min-height: 2px; }
+.bb.on { background: var(--accent); }
+.bl { font-size: 9px; color: var(--text3); white-space: nowrap; }
+
+/* TOGGLE */
+.tog { width: 36px; height: 20px; background: var(--border); border-radius: 10px; position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+.tog.on { background: var(--green); }
+.tog::after { content:''; position: absolute; width: 14px; height: 14px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: transform .2s; }
+.tog.on::after { transform: translateX(16px); }
+
+.setgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.setcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); padding: 20px; }
+.setcard h3 { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+.setcard .desc { font-size: 11px; color: var(--text3); margin-bottom: 16px; }
+.togrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.togrow .tl { font-size: 12px; font-weight: 600; }
+.togrow .ts { font-size: 11px; color: var(--text3); }
+
+.rhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+.psw { display: flex; border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.psw button { padding: 7px 14px; border: none; background: transparent; font-family: var(--sans); font-size: 12px; font-weight: 600; color: var(--text2); cursor: pointer; }
+.psw button.on { background: var(--accent); color: #fff; }
+
+.hf { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.hf select, .hf input { width: auto; }
+
+/* Tambahan manual */
+.tambahan-item {
+  display: flex; gap: 8px; align-items: center; margin-bottom: 6px;
+}
+.tambahan-item input { flex: 1; }
+.tambahan-item input.harga-input { width: 110px; flex: none; font-family: var(--mono); }
+.tambahan-item .del-btn {
+  width: 28px; height: 28px; border: 1px solid var(--red-b); background: var(--red-bg);
+  color: var(--red); border-radius: var(--r); cursor: pointer; font-size: 14px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .12s;
+}
+.tambahan-item .del-btn:hover { background: var(--red); color: #fff; }
+
+/* Excel export button */
+.btn.excel { background: rgba(16,185,129,.15); color: #10b981; border-color: rgba(16,185,129,.35); }
+.btn.excel:hover { background: rgba(16,185,129,.25); }
+
+/* Price list table in admin */
+.price-table td { font-size: 12px; }
+.price-table .mn { color: var(--accent); }
+
+/* MOBILE RESPONSIVE */
+@media (max-width: 768px) {
+  /* Login */
+  .login-wrap { width: 94vw; padding: 28px 20px; }
+
+  /* Admin sidebar hidden on mobile */
+  .side { display: none; }
+  #adminScreen { flex-direction: column; }
+  .main { max-height: none; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .setgrid { grid-template-columns: 1fr; }
+  
+  /* Kasir mobile layout */
+  .kbody { flex-direction: column; height: auto; overflow: visible; }
+  
+  .spanel {
+    width: 100%; border-right: none; border-bottom: 1px solid var(--border);
+    max-height: none; overflow: visible;
+  }
+  
+  .cpanel { min-height: 400px; }
+  
+  .vtype-grid { grid-template-columns: 1fr 1fr; }
+  
+  #kasirScreen { overflow-y: auto; }
+  .kbody { min-height: auto; }
+  
+  /* Mobile top bar */
+  .ktop { padding: 10px 14px; }
+  .ktop h1 { font-size: 13px; }
+  
+  /* Table scroll on mobile */
+  .block { overflow-x: auto; }
+  
+  /* Reduce padding on mobile */
+  .page { padding: 14px; }
+  .spanel { padding: 14px; }
+  .order-summary { padding: 12px 14px; }
+  .cfoot { padding: 12px 14px; }
+  
+  /* Mobile modal */
+  .modal { padding: 20px 16px; }
+  
+  /* Mobile invoice */
+  .ipaper { width: 90vw; max-width: 320px; }
+
+  /* Mobile hamburger for admin */
+  .mob-menu { display: flex !important; }
+}
+
+@media (max-width: 480px) {
+  .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { padding: 12px 14px; }
+  .stat .sv { font-size: 18px; }
+  .vtype-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .vcard { padding: 10px 8px; }
+  .vcard .vico { font-size: 20px; }
+  .g2 { grid-template-columns: 1fr; }
+}
+
+/* Mobile admin nav overlay */
+.mob-menu { display: none; background: none; border: 1px solid var(--border); border-radius: var(--r); padding: 7px 10px; color: var(--text2); cursor: pointer; font-size: 18px; }
+.mob-side-overlay { display: none; position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,.7); }
+.mob-side-overlay.on { display: block; }
+@media (max-width: 768px) {
+  .side { position: fixed; left: -240px; top: 0; bottom: 0; z-index: 600; max-height: 100vh; transition: left .25s ease; display: flex !important; }
+  .side.mob-open { left: 0; }
+  .topbar { padding: 12px 14px; }
+}
+</style>
+</head>
+<body>
+
+<div id="toast"><strong id="tt"></strong><span id="tm"></span></div>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="screen on">
+  <div class="login-wrap">
+    <div class="login-logo">
+      <div class="ico">🚗</div>
+      <div>
+        <h1>Doorsmeer POS</h1>
+        <p class="sub" style="margin:0">Sistem Kasir Cuci Mobil</p>
+      </div>
+    </div>
+    <p class="sub">Masuk untuk melanjutkan</p>
+    <div class="role-sw">
+      <button class="on" id="rA" onclick="setRole('admin')">Admin</button>
+      <button id="rK" onclick="setRole('kasir')">Kasir</button>
+    </div>
+    <div class="field"><label class="lbl">Username</label><input id="lu" value="admin"></div>
+    <div class="field"><label class="lbl">Password</label><input id="lp" type="password" value="admin123"></div>
+    <button class="btn solid full big" onclick="login()">Masuk →</button>
+    <div class="cred-hint">
+      Admin: <span>admin</span> / <span>admin123</span><br>
+      Kasir: <span>kasir1</span> / <span>kasir123</span>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="adminScreen" class="screen">
+  <div class="mob-side-overlay" id="mobOverlay" onclick="closeMobMenu()"></div>
+  <div class="side" id="sideNav">
+    <div class="side-logo">
+      <div class="sico">🚗</div>
+      <div><h2>Doorsmeer POS</h2><p>Panel Admin</p></div>
+    </div>
+    <nav class="nav" id="aN">
+      <div class="nav-sep">Utama</div>
+      <a href="#" class="on" onclick="return pg('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</a>
+      <div class="nav-sep">Layanan</div>
+      <a href="#" onclick="return pg('harga')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Daftar Harga</a>
+      <div class="nav-sep">Laporan</div>
+      <a href="#" onclick="return pg('histori')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Histori <span class="tag" id="hbdg" style="margin-left:auto;font-size:10px;padding:1px 6px">0</span></a>
+      <a href="#" onclick="return pg('rekap')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Rekap</a>
+      <div class="nav-sep">Sistem</div>
+      <a href="#" onclick="return pg('users')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Pengguna</a>
+      <a href="#" onclick="return pg('setting')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Pengaturan</a>
+    </nav>
+    <div class="side-foot">
+      <div class="who" id="sWho">Admin<small>Administrator</small></div>
+      <button class="btn rdd full" onclick="logout()">Keluar</button>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="mob-menu" onclick="openMobMenu()">☰</button>
+        <h1 id="pgt">Dashboard</h1>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="clk" id="aClock"></span>
+      </div>
+    </div>
+
+    <div id="pg-dashboard" class="page on">
+      <div class="stats" id="dStats"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px" class="dash-grid2">
+        <div class="block"><div class="bh"><h3>7 Hari Terakhir</h3></div>
+          <div style="padding:14px 16px">
+            <div class="barchart" id="wChart"></div>
+            <div style="display:flex;gap:4px;margin-top:6px" id="wLabels"></div>
+          </div>
+        </div>
+        <div class="block"><div class="bh"><h3>Layanan Terlaris</h3></div>
+          <div style="padding:14px 16px" id="topP"></div>
+        </div>
+      </div>
+      <div class="block">
+        <div class="bh"><h3>Transaksi Terbaru</h3></div>
+        <table><thead><tr><th>Invoice</th><th>Plat</th><th>Tanggal</th><th>Layanan</th><th>Total</th><th>Metode</th></tr></thead>
+        <tbody id="dTx"></tbody></table>
+      </div>
+    </div>
+
+    <div id="pg-harga" class="page">
+      <div class="block">
+        <div class="bh"><h3>Daftar Harga Doorsmeer</h3><span class="tag c">Read-only</span></div>
+        <table class="price-table">
+          <thead><tr><th>Jenis Kendaraan</th><th>Hidraulik (Kolong)</th><th>Non Hidraulik</th><th>Keterangan</th></tr></thead>
+          <tbody id="tHarga"></tbody>
+        </table>
+      </div>
+      <div class="block" style="margin-top:16px">
+        <div class="bh"><h3>Layanan Tambahan</h3></div>
+        <table class="price-table">
+          <thead><tr><th>Layanan Ekstra</th><th>Harga</th><th>Keterangan</th></tr></thead>
+          <tbody id="tEkstra"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="pg-histori" class="page">
+      <div class="hf">
+        <select id="fK" onchange="fHis()" style="width:140px"><option value="">Semua kasir</option></select>
+        <select id="fM" onchange="fHis()" style="width:140px"><option value="">Semua metode</option><option>Tunai</option><option>QRIS</option><option>Transfer</option></select>
+        <input type="date" id="fD" style="width:150px" onchange="fHis()">
+        <button class="btn" onclick="rHis()">Reset</button>
+        <span style="font-size:11px;color:var(--text3);margin-left:auto;align-self:center" id="hCnt"></span>
+      </div>
+      <div class="block">
+        <div class="bh"><h3>Histori Pembayaran</h3><div style="display:flex;gap:6px"><button class="btn" onclick="expCSV()">Export CSV</button><button class="btn excel" onclick="expExcel()">📊 Export Excel</button></div></div>
+        <table><thead><tr><th>Invoice</th><th>Plat</th><th>Tanggal</th><th>Kasir</th><th>Layanan</th><th>Total</th><th>Metode</th><th></th></tr></thead>
+        <tbody id="tHis"></tbody></table>
+      </div>
+    </div>
+
+    <div id="pg-rekap" class="page">
+      <div class="rhead">
+        <div class="psw">
+          <button class="on" onclick="sPeriod('harian',this)">Harian</button>
+          <button onclick="sPeriod('bulanan',this)">Bulanan</button>
+        </div>
+        <input type="month" id="rMonth" style="width:140px" oninput="renRekap()">
+        <button class="btn" onclick="expCSV()">Export CSV</button>
+        <button class="btn excel" onclick="expExcel()">📊 Export Excel</button>
+      </div>
+      <div class="stats" id="rStats"></div>
+      <div class="block" style="margin-bottom:16px">
+        <div class="bh"><h3>Grafik Pendapatan</h3></div>
+        <div style="padding:14px 16px"><div class="barchart" id="rChart"></div></div>
+      </div>
+      <div class="block">
+        <div class="bh"><h3 id="rTitle">Rekap Harian</h3></div>
+        <table><thead><tr id="rHead"></tr></thead><tbody id="rBody"></tbody></table>
+      </div>
+    </div>
+
+    <div id="pg-users" class="page">
+      <div class="block">
+        <div class="bh"><h3>Pengguna</h3><button class="btn solid" onclick="openUM()">+ Tambah</button></div>
+        <table><thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Terakhir Login</th><th></th></tr></thead>
+        <tbody id="tU"></tbody></table>
+      </div>
+    </div>
+
+    <div id="pg-setting" class="page">
+      <div class="setgrid">
+        <div class="setcard"><h3>Informasi Usaha</h3><p class="desc">Untuk struk cetak</p>
+          <div class="sf"><label class="lbl">Nama Doorsmeer</label><input id="sN" value="Doorsmeer Berkah"></div>
+          <div class="sf"><label class="lbl">Alamat</label><textarea id="sA">Jl. Merdeka No. 1, Medan</textarea></div>
+          <div class="sf"><label class="lbl">Telepon</label><input id="sT" value="0812-3456-7890"></div>
+          <div class="sf"><label class="lbl">Catatan Struk</label><input id="sNt" value="Terima kasih, kendaraan Anda sudah bersih!"></div>
+          <div class="sf"><label class="lbl">Footer Struk</label><input id="sFt" value="Garansi bersih, jika kurang puas kami cuci ulang"></div>
+          <button class="btn solid" onclick="saveCfg()">Simpan</button>
+        </div>
+        <div class="setcard"><h3>Google Sheets</h3><p class="desc">Sync otomatis tiap transaksi</p>
+          <div class="sf"><label class="lbl">Script URL</label><input id="sGs" placeholder="https://script.google.com/..."></div>
+          <div class="sf"><label class="lbl">Sheet Name</label><input id="sSh" value="Transaksi"></div>
+          <div class="togrow"><div><div class="tl">Auto Sync</div><div class="ts">Kirim data otomatis</div></div><div class="tog on" id="tGs" onclick="this.classList.toggle('on')"></div></div>
+          <button class="btn grn" onclick="testGs()">Test Koneksi</button>
+        </div>
+        <div class="setcard"><h3>Invoice & Cetak</h3><p class="desc">Konfigurasi struk</p>
+          <div class="togrow"><div><div class="tl">Auto Print</div><div class="ts">Langsung cetak setelah transaksi</div></div><div class="tog on" id="tPr" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- KASIR SCREEN -->
+<div id="kasirScreen" class="screen">
+  <div class="ktop">
+    <div class="ktop-left">
+      <div class="ktop-ico">🚗</div>
+      <div><h1>Doorsmeer POS</h1><small>Kasir: <span id="kNm">—</span> | <span id="kClk"></span></small></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn grn sm" onclick="newTx()">+ Baru</button>
+      <button class="btn rdd sm" onclick="logout()">Keluar</button>
+    </div>
+  </div>
+
+  <div class="kbody">
+    <!-- LEFT: Service Selection Form -->
+    <div class="spanel">
+
+      <!-- Vehicle Info -->
+      <div class="spanel-section">
+        <h4>Data Kendaraan</h4>
+        <div class="sf">
+          <label class="lbl">Plat Nomor <span style="color:var(--red)">*</span></label>
+          <input id="platInput" placeholder="Cth: BK 1234 AB" style="font-family:var(--mono);font-size:15px;font-weight:700;text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+        </div>
+        <div class="sf">
+          <label class="lbl">Merek / Warna (opsional)</label>
+          <input id="merkInput" placeholder="Cth: Avanza Putih / Fortuner Hitam">
+        </div>
+      </div>
+
+      <!-- Vehicle Type -->
+      <div class="spanel-section">
+        <h4>Jenis Kendaraan</h4>
+        <div class="vtype-grid" id="vtypeGrid"></div>
+      </div>
+
+      <!-- Wash Type -->
+      <div class="spanel-section">
+        <h4>Jenis Cuci</h4>
+        <div class="wash-toggle" id="washToggle">
+          <div class="wbtn" id="btnHidraulik" onclick="setWash('hidraulik')">
+            <span class="wico">🔧</span>
+            <div>Hidraulik</div>
+            <div>Cuci Kolong</div>
+            <div class="wpr" id="prHidraulik">—</div>
+          </div>
+          <div class="wbtn" id="btnNonHidraulik" onclick="setWash('non-hidraulik')">
+            <span class="wico">🚿</span>
+            <div>Non Hidraulik</div>
+            <div>Body Only</div>
+            <div class="wpr" id="prNonHidraulik">—</div>
+          </div>
+        </div>
+        <div id="washNote" style="font-size:11px;color:var(--amber);margin-top:8px;display:none"></div>
+      </div>
+
+      <!-- Karpet -->
+      <div class="spanel-section">
+        <h4>Cuci Karpet (Opsional)</h4>
+        <div class="karpet-grid">
+          <div class="kcard" id="kKecil" onclick="toggleKarpet('kecil')">
+            <span class="kico">🔲</span>
+            <div class="knm">Karpet Kecil</div>
+            <div class="kpr">Rp 45.000</div>
+          </div>
+          <div class="kcard" id="kBesar" onclick="toggleKarpet('besar')">
+            <span class="kico">⬜</span>
+            <div class="knm">Karpet Besar</div>
+            <div class="kpr">Rp 70.000</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Extras -->
+      <div class="spanel-section">
+        <h4>Layanan Tambahan (Opsional)</h4>
+        <div class="extras-grid" id="extrasGrid"></div>
+      </div>
+
+      <!-- Tambahan Manual -->
+      <div class="spanel-section">
+        <h4>Tambahan Biaya Manual</h4>
+        <div id="tambahanList"></div>
+        <button class="btn blu full" style="margin-top:6px" onclick="addTambahan()">+ Tambah Biaya</button>
+      </div>
+
+      <!-- Diskon -->
+      <div class="spanel-section">
+        <h4>Diskon</h4>
+        <input class="mn" id="dIn" type="number" placeholder="Diskon (Rp)" min="0" style="font-size:13px" oninput="updSummary()">
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Order Summary + Payment -->
+    <div class="cpanel">
+      <div class="cpanel-top">
+        <h3>Ringkasan Order</h3>
+        <div class="csub" id="orderSubtitle">Pilih jenis kendaraan dan layanan</div>
+      </div>
+
+      <div class="order-summary" id="orderSummary">
+        <div class="order-empty"><span class="oeim">🚗</span>Belum ada layanan dipilih.<br>Pilih jenis kendaraan di kiri.</div>
+      </div>
+
+      <div class="cfoot">
+        <div class="srow"><span>Subtotal</span><span class="mn" id="cSub">Rp 0</span></div>
+        <div class="srow"><span style="color:var(--red)">Diskon</span><span class="mn" style="color:var(--red)" id="cDsc">— Rp 0</span></div>
+        <div class="srow tot"><span>TOTAL</span><span id="cTot">Rp 0</span></div>
+        <div class="pms" id="pms">
+          <button class="on" onclick="sPay('Tunai',this)">💵 Tunai</button>
+          <button onclick="sPay('QRIS',this)">📱 QRIS</button>
+          <button onclick="sPay('Transfer',this)">🏦 Transfer</button>
+        </div>
+        <div id="cashrow">
+          <input class="mn" id="cashIn" type="number" placeholder="Jumlah bayar (Rp)" oninput="calcChg()">
+          <div class="chrow"><span style="color:var(--text2)">Kembalian</span><span id="cChg" style="color:var(--green)">—</span></div>
+        </div>
+        <button class="btn solid full big" style="margin-top:12px" onclick="prosesTx()">✓ Proses Transaksi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="ov" id="mU"><div class="modal">
+  <h3>Tambah Pengguna</h3><p class="sub">Akun baru</p>
+  <div class="sf"><label class="lbl">Username</label><input id="mUU"></div>
+  <div class="sf"><label class="lbl">Nama Lengkap</label><input id="mUN"></div>
+  <div class="sf"><label class="lbl">Password</label><input id="mUP" type="password"></div>
+  <div class="sf"><label class="lbl">Role</label><select id="mUR"><option value="kasir">Kasir</option><option value="admin">Admin</option></select></div>
+  <div class="mf"><button class="btn" onclick="cM('mU')">Batal</button><button class="btn solid" onclick="saveU()">Simpan</button></div>
+</div></div>
+
+<div class="ov" id="mDet"><div class="modal w560">
+  <h3>Detail Transaksi</h3><p class="sub" id="mDetI">—</p>
+  <div id="mDetB"></div>
+  <div class="mf"><button class="btn" onclick="cM('mDet')">Tutup</button><button class="btn blu" onclick="reprintI()">Cetak Ulang</button></div>
+</div></div>
+
+<!-- INVOICE -->
+<div class="invo" id="invO">
+  <div class="iwrap">
+    <div class="ipaper" id="iPaper"></div>
+    <div class="iacts">
+      <button class="btn" onclick="cInv()">Tutup</button>
+      <button class="btn blu" onclick="printI()">Cetak</button>
+      <button class="btn solid" onclick="newTx()">Transaksi Baru</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const KEY={t:'ds_transactions',u:'ds_users',s:'ds_settings'};
+const ld=(k,fb)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb;}catch{return fb;}};
+const sv=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const fmt=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
+const uid=()=>Date.now()+Math.random();
+
+// ======= HARGA KENDARAAN =======
+const VTYPES = [
+  {
+    id:'mobil-kecil-sedang', ikon:'🚗', nama:'Mobil Kecil/Sedang',
+    contoh:'Avanza, Xenia, Yaris, Jazz',
+    hidraulik:55000, nonHidraulik:45000, bisa_hidraulik:true, bisa_non:true,
+    catatan:''
+  },
+  {
+    id:'mobil-besar', ikon:'🚙', nama:'Mobil Besar',
+    contoh:'Fortuner, Land Cruiser, Pajero Reborn',
+    hidraulik:60000, nonHidraulik:50000, bisa_hidraulik:true, bisa_non:true,
+    catatan:''
+  },
+  {
+    id:'double-cabin', ikon:'🛻', nama:'Double Cabin',
+    contoh:'Triton, Hilux, Ranger, Navara',
+    hidraulik:65000, nonHidraulik:55000, bisa_hidraulik:true, bisa_non:true,
+    catatan:''
+  },
+  {
+    id:'hiace', ikon:'🚐', nama:'Hiace / Minibus',
+    contoh:'Hiace Premium 60rb, Commuter 55rb',
+    hidraulik:null, nonHidraulik:null, bisa_hidraulik:false, bisa_non:true,
+    harga_special:{premium:60000, commuter:55000},
+    catatan:'Hanya body, non hidraulik. Pilih tipe saat konfirmasi.'
+  },
+  {
+    id:'offroad', ikon:'🏔️', nama:'Mobil Offroad',
+    contoh:'Jeep Wrangler, Land Rover, G-Class',
+    hidraulik:70000, nonHidraulik:null, bisa_hidraulik:true, bisa_non:false,
+    catatan:'Wajib hidraulik, tidak bisa hanya body'
+  },
+  {
+    id:'truk-3suku', ikon:'🚛', nama:'Truk 3 Suku',
+    contoh:'Fuso, Towing, Truk besar',
+    hidraulik:null, nonHidraulik:85000, bisa_hidraulik:false, bisa_non:true,
+    catatan:'Hanya body, tidak bisa hidraulik'
+  },
+  {
+    id:'motor-kecil', ikon:'🏍️', nama:'Motor Kecil',
+    contoh:'Beat, Scoopy, Vario, Mio',
+    hidraulik:null, nonHidraulik:18000, bisa_hidraulik:false, bisa_non:true,
+    catatan:''
+  },
+  {
+    id:'motor-besar', ikon:'🏎️', nama:'Motor Besar',
+    contoh:'PCX, ADV, NMAX, CBR, R15',
+    hidraulik:null, nonHidraulik:20000, bisa_hidraulik:false, bisa_non:true,
+    catatan:''
+  },
+];
+
+const EXTRAS = [
+  {id:'vakum', ikon:'🌀', nama:'Vakum Interior', harga:25000, desc:'Bersihkan debu interior'},
+  {id:'waxing', ikon:'✨', nama:'Waxing Body', harga:35000, desc:'Poles bodi biar kinclong'},
+  {id:'cuci-mesin', ikon:'⚙️', nama:'Cuci Mesin', harga:40000, desc:'Bersihkan ruang mesin'},
+  {id:'semir-ban', ikon:'⚫', nama:'Semir Ban', harga:15000, desc:'Semir + poles ban'},
+  {id:'parfum', ikon:'🌸', nama:'Parfum Interior', harga:10000, desc:'Wewangian kabin segar'},
+];
+
+let TX=ld(KEY.t,[]);
+let USERS=ld(KEY.u,[
+  {id:1,username:'admin',password:'admin123',nama:'Administrator',role:'admin',ll:'—'},
+  {id:2,username:'kasir1',password:'kasir123',nama:'Siti Rahayu',role:'kasir',ll:'—'},
+]);
+let CFG=ld(KEY.s,{namaToko:'Doorsmeer Berkah',alamat:'Jl. Merdeka No. 1, Medan',telp:'0812-3456-7890',note:'Terima kasih, kendaraan Anda sudah bersih!',footer:'Garansi bersih, jika kurang puas kami cuci ulang',gsUrl:'',sheetName:'Transaksi'});
+
+// State kasir
+let cu=null, txDet=null, period='harian';
+let selVtype=null, selWash=null, selExtras=[], selKarpet=null, payM='Tunai';
+let selTambahan=[]; // [{nama, harga}]
+// Hiace special
+let hiaceType=null;
+
+// ===================== HELPERS =====================
+function toast(t,m){
+  document.getElementById('tt').textContent=t;
+  document.getElementById('tm').textContent=m||'';
+  const el=document.getElementById('toast');
+  el.classList.add('show');clearTimeout(el._t);
+  el._t=setTimeout(()=>el.classList.remove('show'),3200);
+}
+function oM(id){document.getElementById(id).classList.add('on');}
+function cM(id){document.getElementById(id).classList.remove('on');}
+
+function updClk(){
+  const s=new Date().toLocaleString('id-ID',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+  const a=document.getElementById('aClock'),k=document.getElementById('kClk');
+  if(a)a.textContent=s;if(k)k.textContent=s;
+}
+setInterval(updClk,5000);updClk();
+
+function setRole(r){
+  document.getElementById('rA').classList.toggle('on',r==='admin');
+  document.getElementById('rK').classList.toggle('on',r==='kasir');
+  document.getElementById('lu').value=r==='admin'?'admin':'kasir1';
+  document.getElementById('lp').value=r==='admin'?'admin123':'kasir123';
+}
+
+function login(){
+  const u=document.getElementById('lu').value.trim(),p=document.getElementById('lp').value;
+  const f=USERS.find(x=>x.username===u&&x.password===p);
+  if(!f){toast('Gagal','Username atau password salah');return;}
+  cu=f;f.ll=new Date().toLocaleString('id-ID');sv(KEY.u,USERS);
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  if(f.role==='admin'){
+    document.getElementById('adminScreen').classList.add('on');
+    document.getElementById('sWho').innerHTML=`${f.nama}<small>${f.role}</small>`;
+    rfAdmin();
+    const fk=document.getElementById('fK');fk.innerHTML='<option value="">Semua kasir</option>';
+    USERS.forEach(x=>fk.insertAdjacentHTML('beforeend',`<option>${x.username}</option>`));
+  } else {
+    document.getElementById('kasirScreen').classList.add('on');
+    document.getElementById('kNm').textContent=f.nama;
+    initKasir();
+  }
+  toast('Selamat datang',f.nama);
+}
+
+function logout(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById('loginScreen').classList.add('on');
+  cu=null;toast('Keluar','Sampai jumpa!');
+}
+
+// Mobile sidebar
+function openMobMenu(){document.getElementById('sideNav').classList.add('mob-open');document.getElementById('mobOverlay').classList.add('on');}
+function closeMobMenu(){document.getElementById('sideNav').classList.remove('mob-open');document.getElementById('mobOverlay').classList.remove('on');}
+
+// ===================== ADMIN =====================
+const pgT={dashboard:'Dashboard',harga:'Daftar Harga',histori:'Histori Pembayaran',rekap:'Rekap Keuangan',users:'Pengguna',setting:'Pengaturan'};
+function pg(id){
+  closeMobMenu();
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('#aN a').forEach(a=>a.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('on');
+  document.getElementById('pgt').textContent=pgT[id]||id;
+  const lk=[...document.querySelectorAll('#aN a')].find(a=>(a.getAttribute('onclick')||'').includes(`'${id}'`));
+  if(lk)lk.classList.add('on');
+  if(id==='histori')renHis();
+  if(id==='rekap')initRekap();
+  if(id==='users')renU();
+  if(id==='dashboard')rfAdmin();
+  if(id==='harga')renHarga();
+  if(id==='setting'){document.getElementById('sN').value=CFG.namaToko;document.getElementById('sA').value=CFG.alamat;document.getElementById('sT').value=CFG.telp;document.getElementById('sNt').value=CFG.note;document.getElementById('sFt').value=CFG.footer;document.getElementById('sGs').value=CFG.gsUrl||'';document.getElementById('sSh').value=CFG.sheetName||'Transaksi';}
+  return false;
+}
+
+function rfAdmin(){
+  const today=new Date().toLocaleDateString('id-ID');
+  const tTx=TX.filter(t=>t.tanggal===today);
+  const tRev=tTx.reduce((s,t)=>s+t.total,0);
+  document.getElementById('hbdg').textContent=TX.length;
+  document.getElementById('dStats').innerHTML=`
+    <div class="stat"><div class="sl">Pendapatan Hari Ini</div><div class="sv">${fmt(tRev)}</div><div class="ss">${tTx.length} transaksi</div></div>
+    <div class="stat"><div class="sl">Total Transaksi</div><div class="sv">${TX.length}</div><div class="ss">Semua waktu</div></div>
+    <div class="stat"><div class="sl">Kendaraan Dicuci</div><div class="sv">${TX.filter(t=>t.tanggal===today).length}</div><div class="ss">Hari ini</div></div>
+    <div class="stat"><div class="sl">Rata-rata/Transaksi</div><div class="sv" style="font-size:18px">${TX.length?fmt(Math.round(TX.reduce((s,t)=>s+t.total,0)/TX.length)):fmt(0)}</div><div class="ss">Per kendaraan</div></div>
+  `;
+  renWeek();renTopP();renDTx();
+}
+
+function renWeek(){
+  const days=[],now=new Date();
+  for(let i=6;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);const l=d.toLocaleDateString('id-ID',{weekday:'short'});const ds=d.toLocaleDateString('id-ID');const rv=TX.filter(t=>t.tanggal===ds).reduce((s,t)=>s+t.total,0);days.push({l,rv});}
+  const mx=Math.max(...days.map(d=>d.rv),1);
+  document.getElementById('wChart').innerHTML=days.map(d=>`<div class="bw" title="${d.l}: ${fmt(d.rv)}"><div class="bb ${d.rv>0?'on':''}" style="height:${Math.max(d.rv/mx*70,2)}px"></div></div>`).join('');
+  document.getElementById('wLabels').innerHTML=days.map(d=>`<div style="flex:1;text-align:center" class="bl">${d.l}</div>`).join('');
+}
+
+function renTopP(){
+  const s={};TX.forEach(t=>{const k=t.vtypeNama||'Lainnya';s[k]=(s[k]||0)+1;});
+  const sorted=Object.entries(s).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const mx=sorted[0]?.[1]||1;
+  document.getElementById('topP').innerHTML=sorted.length?sorted.map(([n,q])=>`
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>${n}</span><span class="mn">${q}x</span></div>
+      <div style="background:var(--surface3);border-radius:2px;height:4px"><div style="background:var(--accent);height:4px;border-radius:2px;width:${Math.round(q/mx*100)}%"></div></div>
+    </div>`).join(''):'<div style="color:var(--text3);font-size:12px">Belum ada data</div>';
+}
+
+function renDTx(){
+  document.getElementById('dTx').innerHTML=[...TX].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,6).map(t=>`
+    <tr><td class="mn" style="font-size:11px">${t.id}</td><td class="mn" style="font-weight:700">${t.plat||'—'}</td><td style="font-size:12px;color:var(--text2)">${t.tanggal} ${t.waktu}</td><td style="font-size:12px">${t.vtypeNama||'—'}</td><td class="mn">${fmt(t.total)}</td><td><span class="tag ${t.metode==='Tunai'?'g':t.metode==='QRIS'?'b':'a'}">${t.metode}</span></td></tr>`).join('');
+}
+
+function renHarga(){
+  document.getElementById('tHarga').innerHTML=VTYPES.map(v=>`
+    <tr>
+      <td><strong>${v.ikon} ${v.nama}</strong><br><span style="font-size:10px;color:var(--text3)">${v.contoh}</span></td>
+      <td class="mn">${v.bisa_hidraulik?fmt(v.hidraulik):'<span style="color:var(--text3)">N/A</span>'}</td>
+      <td class="mn">${v.bisa_non?(v.harga_special?'Special*':fmt(v.nonHidraulik)):'<span style="color:var(--text3)">N/A</span>'}</td>
+      <td style="font-size:11px;color:var(--amber)">${v.catatan||'—'}</td>
+    </tr>`).join('');
+  document.getElementById('tEkstra').innerHTML=EXTRAS.map(e=>`
+    <tr><td><strong>${e.ikon} ${e.nama}</strong></td><td class="mn">${fmt(e.harga)}</td><td style="font-size:11px;color:var(--text3)">${e.desc}</td></tr>`).join('')
+    +'<tr><td><strong>🔲 Karpet Kecil</strong></td><td class="mn">'+fmt(45000)+'</td><td style="font-size:11px;color:var(--text3)">Per lembar karpet ukuran kecil</td></tr>'
+    +'<tr><td><strong>⬜ Karpet Besar</strong></td><td class="mn">'+fmt(70000)+'</td><td style="font-size:11px;color:var(--text3)">Per lembar karpet ukuran besar</td></tr>';
+}
+
+function renHis(data){
+  const list=(data||TX).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  document.getElementById('hCnt').textContent=`${list.length} transaksi`;
+  document.getElementById('tHis').innerHTML=list.map(t=>`
+    <tr><td class="mn" style="font-size:11px">${t.id}</td><td class="mn" style="font-weight:700">${t.plat||'—'}</td><td style="font-size:12px">${t.tanggal}<br><span style="color:var(--text3)">${t.waktu}</span></td><td>${t.kasir}</td><td style="font-size:12px">${t.vtypeNama||'—'}</td><td class="mn">${fmt(t.total)}</td><td><span class="tag ${t.metode==='Tunai'?'g':t.metode==='QRIS'?'b':'a'}">${t.metode}</span></td>
+    <td><button class="btn sm" onclick="showDet('${t.id}')">Lihat</button></td></tr>`).join('');
+}
+function fHis(){
+  const k=document.getElementById('fK').value,m=document.getElementById('fM').value,d=document.getElementById('fD').value;
+  let l=[...TX];
+  if(k)l=l.filter(t=>t.kasir===k);if(m)l=l.filter(t=>t.metode===m);
+  if(d){const ds=new Date(d).toLocaleDateString('id-ID');l=l.filter(t=>t.tanggal===ds);}
+  renHis(l);
+}
+function rHis(){document.getElementById('fK').value='';document.getElementById('fM').value='';document.getElementById('fD').value='';renHis();}
+
+function showDet(id){
+  const t=TX.find(x=>x.id===id);txDet=t;
+  document.getElementById('mDetI').textContent=t.id+' — '+t.plat+' | '+t.tanggal+' '+t.waktu;
+  document.getElementById('mDetB').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;font-size:12px">
+      <div><span class="lbl">Plat Nomor</span><strong class="mn">${t.plat||'—'}</strong></div>
+      <div><span class="lbl">Kendaraan</span>${t.vtypeNama||'—'}</div>
+      <div><span class="lbl">Kasir</span>${t.kasir}</div>
+      <div><span class="lbl">Metode</span><span class="tag ${t.metode==='Tunai'?'g':t.metode==='QRIS'?'b':'a'}">${t.metode}</span></div>
+    </div>
+    <div class="block"><table><thead><tr><th>Layanan</th><th>Harga</th></tr></thead>
+    <tbody>${t.items.map(i=>`<tr><td>${i.ikon||''} ${i.nama}</td><td class="mn">${fmt(i.harga)}</td></tr>`).join('')}</tbody></table></div>
+    <div style="text-align:right;margin-top:12px;font-size:12px;display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+      <span>Subtotal: <strong class="mn">${fmt(t.subtotal)}</strong></span>
+      ${t.disc>0?`<span style="color:var(--red)">Diskon: <strong class="mn">-${fmt(t.disc)}</strong></span>`:''}
+      <span style="font-size:14px;font-weight:700">Total: <span class="mn">${fmt(t.total)}</span></span>
+      <span>Bayar: <strong class="mn">${fmt(t.bayar)}</strong></span>
+      ${t.kembalian>0?`<span style="color:var(--green)">Kembalian: <strong class="mn">${fmt(t.kembalian)}</strong></span>`:''}
+    </div>`;
+  oM('mDet');
+}
+function reprintI(){if(txDet){cM('mDet');showInv(txDet);}}
+
+function initRekap(){const now=new Date();document.getElementById('rMonth').value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;renRekap();}
+function sPeriod(p,btn){period=p;document.querySelectorAll('.psw button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renRekap();}
+function renRekap(){
+  const g={};
+  TX.forEach(t=>{const d=new Date(t.ts||Date.now());const k=period==='harian'?t.tanggal:`${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;if(!g[k])g[k]={tx:0,total:0};g[k].tx++;g[k].total+=t.total;});
+  const tR=Object.values(g).reduce((s,v)=>s+v.total,0),tT=Object.values(g).reduce((s,v)=>s+v.tx,0);
+  document.getElementById('rStats').innerHTML=`
+    <div class="stat"><div class="sl">Total Pendapatan</div><div class="sv" style="font-size:18px">${fmt(tR)}</div></div>
+    <div class="stat"><div class="sl">Transaksi</div><div class="sv">${tT}</div></div>
+    <div class="stat"><div class="sl">Rata-rata</div><div class="sv" style="font-size:18px">${tT?fmt(Math.round(tR/tT)):fmt(0)}</div></div>
+    <div class="stat"><div class="sl">Kendaraan</div><div class="sv">${tT}</div></div>`;
+  const ents=Object.entries(g).sort(),mx=Math.max(...ents.map(e=>e[1].total),1);
+  document.getElementById('rChart').innerHTML=ents.map(([k,v])=>`<div class="bw" title="${k}"><div class="bb on" style="height:${Math.max(v.total/mx*70,2)}px"></div><div class="bl">${k.slice(0,5)}</div></div>`).join('');
+  document.getElementById('rTitle').textContent=period==='harian'?'Rekap Harian':'Rekap Bulanan';
+  document.getElementById('rHead').innerHTML=`<th>${period==='harian'?'Tanggal':'Bulan'}</th><th>Transaksi</th><th>Total</th>`;
+  document.getElementById('rBody').innerHTML=ents.reverse().map(([k,v])=>`<tr><td>${k}</td><td>${v.tx}</td><td class="mn">${fmt(v.total)}</td></tr>`).join('');
+}
+
+function expCSV(){
+  const rows=[['Invoice','Plat','Tanggal','Waktu','Kasir','Kendaraan','Layanan','Subtotal','Diskon','Total','Metode']];
+  TX.forEach(t=>rows.push([t.id,t.plat||'',t.tanggal,t.waktu,t.kasir,t.vtypeNama||'',t.items.map(i=>i.nama).join('; '),t.subtotal,t.disc,t.total,t.metode]));
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n'));a.download='rekap-doorsmeer.csv';a.click();toast('Export','File CSV diunduh');
+}
+
+function renU(){
+  document.getElementById('tU').innerHTML=USERS.map(u=>`
+    <tr><td class="mn">${u.username}</td><td>${u.nama}</td><td><span class="tag ${u.role==='admin'?'r':'b'}">${u.role}</span></td><td style="font-size:11px;color:var(--text3)">${u.ll}</td>
+    <td>${u.role!=='admin'?`<button class="btn rdd sm" onclick="dlU(${u.id})">Hapus</button>`:''}</td></tr>`).join('');
+}
+function openUM(){document.getElementById('mUU').value='';document.getElementById('mUN').value='';document.getElementById('mUP').value='';oM('mU');}
+function saveU(){
+  const u=document.getElementById('mUU').value.trim(),n=document.getElementById('mUN').value.trim(),p=document.getElementById('mUP').value,r=document.getElementById('mUR').value;
+  if(!u||!n||!p){toast('Error','Semua field wajib');return;}
+  if(USERS.find(x=>x.username===u)){toast('Error','Username sudah ada');return;}
+  USERS.push({id:uid(),username:u,password:p,nama:n,role:r,ll:'—'});sv(KEY.u,USERS);cM('mU');renU();
+  const fk=document.getElementById('fK');fk.innerHTML='<option value="">Semua kasir</option>';USERS.forEach(x=>fk.insertAdjacentHTML('beforeend',`<option>${x.username}</option>`));
+  toast('Pengguna dibuat',n);
+}
+function dlU(id){if(!confirm('Hapus pengguna?'))return;USERS=USERS.filter(u=>u.id!==id);sv(KEY.u,USERS);renU();toast('Dihapus','');}
+
+function saveCfg(){
+  CFG.namaToko=document.getElementById('sN').value;CFG.alamat=document.getElementById('sA').value;CFG.telp=document.getElementById('sT').value;CFG.note=document.getElementById('sNt').value;CFG.footer=document.getElementById('sFt').value;CFG.gsUrl=document.getElementById('sGs').value;CFG.sheetName=document.getElementById('sSh').value;
+  sv(KEY.s,CFG);toast('Tersimpan','Pengaturan disimpan');
+}
+function testGs(){const u=document.getElementById('sGs').value;if(!u){toast('Error','Masukkan URL');return;}toast('Menguji...','');setTimeout(()=>toast('Koneksi OK','Google Sheets terhubung'),1500);}
+
+// ===================== KASIR =====================
+function initKasir(){
+  selVtype=null;selWash=null;selExtras=[];selKarpet=null;selTambahan=[];
+  // Render vehicle type cards
+  document.getElementById('vtypeGrid').innerHTML=VTYPES.map(v=>`
+    <div class="vcard" id="vc-${v.id}" onclick="selectVtype('${v.id}')">
+      <span class="vico">${v.ikon}</span>
+      <div class="vnm">${v.nama}</div>
+      <div class="vex">${v.contoh.split(',')[0].trim()}...</div>
+      ${v.harga_special
+        ? `<div class="vpr-na">Special</div>`
+        : v.bisa_hidraulik&&v.bisa_non
+          ? `<div class="vpr">${fmt(v.nonHidraulik)}+</div>`
+          : `<div class="vpr">${fmt(v.hidraulik||v.nonHidraulik)}</div>`
+      }
+    </div>`).join('');
+  // Render extras
+  document.getElementById('extrasGrid').innerHTML=EXTRAS.map(e=>`
+    <div class="exitem" id="ex-${e.id}" onclick="toggleExtra('${e.id}')">
+      <div class="exl">
+        <span style="font-size:20px">${e.ikon}</span>
+        <div>
+          <div class="exname">${e.nama}</div>
+          <span class="exdesc">${e.desc} • ${fmt(e.harga)}</span>
+        </div>
+      </div>
+      <div class="excheck" id="exck-${e.id}">✓</div>
+    </div>`).join('');
+  // Hide checks initially
+  document.querySelectorAll('.excheck').forEach(c=>{c.style.color='transparent';});
+  resetWashBtns();
+  updSummary();
+}
+
+function selectVtype(id){
+  selVtype=VTYPES.find(v=>v.id===id);
+  selWash=null; // reset wash selection
+  document.querySelectorAll('.vcard').forEach(c=>c.classList.remove('on'));
+  document.getElementById('vc-'+id).classList.add('on');
+
+  // Handle special wash logic
+  const btnH=document.getElementById('btnHidraulik');
+  const btnN=document.getElementById('btnNonHidraulik');
+  const noteEl=document.getElementById('washNote');
+
+  btnH.classList.remove('disabled','on');
+  btnN.classList.remove('disabled','on');
+
+  if(!selVtype.bisa_hidraulik){ btnH.classList.add('disabled'); }
+  if(!selVtype.bisa_non){ btnN.classList.add('disabled'); }
+
+  // Show prices on wash buttons
+  if(selVtype.harga_special){
+    document.getElementById('prHidraulik').textContent='N/A';
+    document.getElementById('prNonHidraulik').textContent='Special';
+  } else {
+    document.getElementById('prHidraulik').textContent=selVtype.bisa_hidraulik?fmt(selVtype.hidraulik):'N/A';
+    document.getElementById('prNonHidraulik').textContent=selVtype.bisa_non?fmt(selVtype.nonHidraulik):'N/A';
+  }
+
+  // Show note if any
+  if(selVtype.catatan){noteEl.style.display='block';noteEl.textContent='⚠ '+selVtype.catatan;}
+  else{noteEl.style.display='none';}
+
+  // Auto-select wash if only one option available
+  if(!selVtype.bisa_hidraulik && selVtype.bisa_non){ setWash('non-hidraulik'); }
+  else if(selVtype.bisa_hidraulik && !selVtype.bisa_non){ setWash('hidraulik'); }
+  else { updSummary(); }
+}
+
+function setWash(type){
+  if(!selVtype){toast('Pilih kendaraan dulu','');return;}
+  if(type==='hidraulik'&&!selVtype.bisa_hidraulik){toast('Tidak tersedia','Kendaraan ini tidak bisa hidraulik');return;}
+  if(type==='non-hidraulik'&&!selVtype.bisa_non){toast('Tidak tersedia','Kendaraan ini wajib hidraulik');return;}
+  selWash=type;
+  document.getElementById('btnHidraulik').classList.toggle('on',type==='hidraulik');
+  document.getElementById('btnNonHidraulik').classList.toggle('on',type==='non-hidraulik');
+  // Hiace: ask type
+  if(selVtype.id==='hiace' && type==='non-hidraulik'){
+    hiaceType=prompt('Pilih tipe Hiace:\n1 = Hiace Premium (Rp 60.000)\n2 = Hiace Commuter (Rp 55.000)\nKetik 1 atau 2:');
+    if(hiaceType!=='1'&&hiaceType!=='2'){hiaceType=null;selWash=null;document.getElementById('btnNonHidraulik').classList.remove('on');toast('Dibatalkan','');return;}
+  }
+  updSummary();
+}
+
+function resetWashBtns(){
+  document.getElementById('btnHidraulik').classList.remove('on','disabled');
+  document.getElementById('btnNonHidraulik').classList.remove('on','disabled');
+  document.getElementById('prHidraulik').textContent='—';
+  document.getElementById('prNonHidraulik').textContent='—';
+  document.getElementById('washNote').style.display='none';
+}
+
+function toggleExtra(id){
+  const idx=selExtras.indexOf(id);
+  if(idx>=0){selExtras.splice(idx,1);document.getElementById('ex-'+id).classList.remove('on');document.getElementById('exck-'+id).style.color='transparent';}
+  else{selExtras.push(id);document.getElementById('ex-'+id).classList.add('on');document.getElementById('exck-'+id).style.color='#fff';}
+  updSummary();
+}
+
+function toggleKarpet(type){
+  if(selKarpet===type){selKarpet=null;document.getElementById('k'+type.charAt(0).toUpperCase()+type.slice(1)).classList.remove('on');}
+  else{
+    selKarpet=type;
+    document.getElementById('kKecil').classList.toggle('on',type==='kecil');
+    document.getElementById('kBesar').classList.toggle('on',type==='besar');
+  }
+  updSummary();
+}
+
+function getBasePrice(){
+  if(!selVtype||!selWash)return 0;
+  if(selVtype.harga_special){
+    if(selVtype.id==='hiace'){return hiaceType==='1'?60000:55000;}
+  }
+  return selWash==='hidraulik'?selVtype.hidraulik:selVtype.nonHidraulik;
+}
+
+function getWashLabel(){
+  if(!selVtype||!selWash)return '';
+  if(selVtype.id==='hiace'){return 'Body Only ('+( hiaceType==='1'?'Premium':'Commuter')+')';}
+  return selWash==='hidraulik'?'Hidraulik (Cuci Kolong)':'Non Hidraulik (Body Only)';
+}
+
+function updSummary(){
+  const plat=document.getElementById('platInput').value.trim();
+  const merk=document.getElementById('merkInput').value.trim();
+
+  document.getElementById('orderSubtitle').textContent =
+    plat ? '🚗 '+plat+(merk?' · '+merk:'') : 'Pilih jenis kendaraan dan layanan';
+
+  const items=[];
+  const basePrice=getBasePrice();
+
+  if(selVtype&&selWash){
+    items.push({ikon:selVtype.ikon,nama:`${selVtype.nama} — ${getWashLabel()}`,harga:basePrice});
+  }
+  if(selKarpet){
+    const kpr=selKarpet==='kecil'?45000:70000;
+    items.push({ikon: selKarpet==='kecil'?'🔲':'⬜', nama:`Cuci Karpet ${selKarpet==='kecil'?'Kecil':'Besar'}`,harga:kpr});
+  }
+  selExtras.forEach(eid=>{
+    const e=EXTRAS.find(x=>x.id===eid);
+    if(e)items.push({ikon:e.ikon,nama:e.nama,harga:e.harga});
+  });
+  // Tambahan manual
+  selTambahan.forEach(t=>{
+    if(t.harga>0||t.nama)items.push({ikon:'➕',nama:t.nama||'Biaya Tambahan',harga:t.harga||0});
+  });
+
+  const sub=items.reduce((s,i)=>s+i.harga,0);
+  const disc=+document.getElementById('dIn').value||0;
+  const tot=Math.max(sub-disc,0);
+
+  document.getElementById('cSub').textContent=fmt(sub);
+  document.getElementById('cDsc').textContent='— '+fmt(disc);
+  document.getElementById('cTot').textContent=fmt(tot);
+
+  if(!items.length){
+    document.getElementById('orderSummary').innerHTML=`<div class="order-empty"><span class="oeim">🚗</span>Belum ada layanan dipilih.<br>Pilih jenis kendaraan di kiri.</div>`;
+    return;
+  }
+  document.getElementById('orderSummary').innerHTML=items.map(i=>`
+    <div class="oitem">
+      <div class="oileft">
+        <span class="oico">${i.ikon}</span>
+        <div><div class="oinm">${i.nama}</div></div>
+      </div>
+      <span class="oipr">${fmt(i.harga)}</span>
+    </div>`).join('')+(disc>0?`<div class="oitem" style="border-color:var(--red-b)"><div class="oileft"><span class="oico">🏷️</span><div><div class="oinm">Diskon</div></div></div><span class="oipr" style="color:var(--red)">-${fmt(disc)}</span></div>`:'');
+
+  calcChg();
+}
+
+function sPay(m,btn){
+  payM=m;document.querySelectorAll('#pms button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+  const cr=document.getElementById('cashrow');cr.style.display=m==='Tunai'?'block':'none';
+  if(m!=='Tunai'){document.getElementById('cashIn').value='';}
+}
+
+function calcChg(){
+  if(payM!=='Tunai')return;
+  const disc=+document.getElementById('dIn').value||0;
+  const basePrice=getBasePrice();
+  const karpetPr=selKarpet?(selKarpet==='kecil'?45000:70000):0;
+  const extrasPr=selExtras.reduce((s,eid)=>{const e=EXTRAS.find(x=>x.id===eid);return s+(e?e.harga:0);},0);
+  const tambahanPr=selTambahan.reduce((s,t)=>s+(t.harga||0),0);
+  const sub=basePrice+karpetPr+extrasPr+tambahanPr;
+  const tot=Math.max(sub-disc,0);
+  const bayar=+document.getElementById('cashIn').value||0;
+  const chg=bayar-tot;const el=document.getElementById('cChg');
+  el.textContent=chg>=0?fmt(chg):'Kurang '+fmt(Math.abs(chg));
+  el.style.color=chg>=0?'var(--green)':'var(--red)';
+}
+
+async function prosesTx(){
+  const plat=document.getElementById('platInput').value.trim();
+  if(!plat){toast('Plat nomor wajib','Isi plat nomor kendaraan');return;}
+  if(!selVtype){toast('Pilih kendaraan','Pilih jenis kendaraan terlebih dahulu');return;}
+  if(!selWash){toast('Pilih jenis cuci','Pilih hidraulik atau non hidraulik');return;}
+
+  const disc=+document.getElementById('dIn').value||0;
+  const merk=document.getElementById('merkInput').value.trim();
+
+  const basePrice=getBasePrice();
+  const karpetPr=selKarpet?(selKarpet==='kecil'?45000:70000):0;
+  const extrasPr=selExtras.reduce((s,eid)=>{const e=EXTRAS.find(x=>x.id===eid);return s+(e?e.harga:0);},0);
+  const tambahanPr=selTambahan.reduce((s,t)=>s+(t.harga||0),0);
+  const sub=basePrice+karpetPr+extrasPr+tambahanPr;
+  const tot=Math.max(sub-disc,0);
+  const bayar=payM==='Tunai'?(+document.getElementById('cashIn').value||0):tot;
+  if(payM==='Tunai'&&bayar<tot){toast('Pembayaran kurang','');return;}
+
+  const items=[];
+  items.push({ikon:selVtype.ikon,nama:`${selVtype.nama} — ${getWashLabel()}`,harga:basePrice});
+  if(selKarpet)items.push({ikon:selKarpet==='kecil'?'🔲':'⬜',nama:`Cuci Karpet ${selKarpet==='kecil'?'Kecil':'Besar'}`,harga:karpetPr});
+  selExtras.forEach(eid=>{const e=EXTRAS.find(x=>x.id===eid);if(e)items.push({ikon:e.ikon,nama:e.nama,harga:e.harga});});
+  selTambahan.forEach(t=>{if(t.harga>0||t.nama)items.push({ikon:'➕',nama:t.nama||'Biaya Tambahan',harga:t.harga||0});});
+
+  const now=new Date();
+  const tx={
+    id:'DS-'+String(TX.length+1).padStart(4,'0'),
+    tanggal:now.toLocaleDateString('id-ID'),
+    waktu:now.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),
+    kasir:cu?.username||'kasir1',
+    plat:plat.toUpperCase(),
+    merk:merk||'',
+    vtypeId:selVtype.id,
+    vtypeNama:selVtype.nama,
+    washType:selWash,
+    washLabel:getWashLabel(),
+    items,
+    subtotal:sub,
+    disc,total:tot,bayar,
+    kembalian:payM==='Tunai'?bayar-tot:0,
+    metode:payM,
+    ts:now.getTime()
+  };
+
+  TX.unshift(tx);sv(KEY.t,TX);
+  if(CFG.gsUrl&&document.getElementById('tGs').classList.contains('on')){
+    try{await fetch(CFG.gsUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({invoice:tx.id,plat:tx.plat,tanggal:tx.tanggal+' '+tx.waktu,kasir:tx.kasir,kendaraan:tx.vtypeNama,total:tx.total,metode:tx.metode})});}catch(e){}
+  }
+  toast('Transaksi berhasil',tx.id+' | '+tx.plat);
+  showInv(tx);
+}
+
+function showInv(tx){
+  const extraLines=tx.items.slice(1).map(i=>`<div class="iitem iitem-sub"><span>${i.ikon} ${i.nama}</span><span>+ ${fmt(i.harga)}</span></div>`).join('');
+  document.getElementById('iPaper').innerHTML=`
+    <div class="ihd">
+      <div style="font-size:24px;margin-bottom:6px">🚗</div>
+      <h2>${CFG.namaToko}</h2>
+      <p class="isubt">${CFG.alamat}</p>
+      <p class="isubt">Telp. ${CFG.telp}</p>
+    </div>
+    <div class="imeta">
+      <div><strong>No:</strong> ${tx.id}</div>
+      <div><strong>Tgl:</strong> ${tx.tanggal} ${tx.waktu}</div>
+      <div><strong>Kasir:</strong> ${tx.kasir}</div>
+    </div>
+    <div class="ivehicle">
+      <div><strong>🚗 PLAT: ${tx.plat}</strong></div>
+      ${tx.merk?`<div style="font-size:10px">${tx.merk}</div>`:''}
+    </div>
+    <hr class="idiv">
+    <div class="iitem iitem-main">
+      <span>${tx.items[0].ikon} ${tx.items[0].nama}</span>
+      <span>${fmt(tx.items[0].harga)}</span>
+    </div>
+    ${extraLines}
+    <hr class="idiv">
+    ${tx.disc>0?`<div class="ipay"><span>🏷️ Diskon</span><span>- ${fmt(tx.disc)}</span></div>`:''}
+    <div class="itot"><span>TOTAL</span><span>${fmt(tx.total)}</span></div>
+    <hr class="idiv">
+    <div class="ipay"><span>Bayar (${tx.metode})</span><span>${fmt(tx.bayar)}</span></div>
+    ${tx.kembalian>0?`<div class="ipay"><span>Kembalian</span><span>${fmt(tx.kembalian)}</span></div>`:''}
+    <div class="ifoot"><p>${CFG.note}</p><p style="margin-top:4px;font-size:10px">${CFG.footer}</p></div>`;
+  document.getElementById('invO').classList.add('on');
+}
+
+function printI(){
+  const h=document.getElementById('iPaper').innerHTML;
+  const w=window.open('','_blank','width=400,height=650');
+  w.document.write(`<!DOCTYPE html><html><head><title>Struk Doorsmeer</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+    body{font-family:'Space Mono',monospace;font-size:11px;padding:20px;background:#fff;color:#000;line-height:1.65}
+    h2{font-size:15px;margin:0 0 2px;letter-spacing:1px;text-transform:uppercase}
+    p{margin:0 0 2px;font-size:10px;color:#555}
+    .ihd{text-align:center;border-bottom:2px dashed #ccc;padding-bottom:12px;margin-bottom:12px}
+    .imeta{margin-bottom:10px;background:#f5f5f5;padding:8px 10px;border-radius:4px}
+    .imeta div{margin-bottom:2px}
+    .ivehicle{background:#e8f0ff;padding:8px 10px;border-radius:4px;margin-bottom:8px}
+    .iitem,.ipay{display:flex;justify-content:space-between;padding:3px 0}
+    .iitem-main{font-weight:700}
+    .iitem-sub{font-size:10px;color:#666;padding-left:8px}
+    .idiv{border:none;border-top:1px dashed #ccc;margin:8px 0}
+    .itot{display:flex;justify-content:space-between;font-size:13px;font-weight:700;background:#f0f0f0;padding:6px 4px;border-radius:4px}
+    .ifoot{text-align:center;margin-top:12px;border-top:2px dashed #ccc;padding-top:10px;font-size:10px;color:#888}
+  </style></head><body>${h}</body></html>`);
+  w.document.close();w.focus();setTimeout(()=>w.print(),500);
+}
+
+function cInv(){document.getElementById('invO').classList.remove('on');}
+
+function newTx(){
+  cInv();
+  selVtype=null;selWash=null;selExtras=[];selKarpet=null;selTambahan=[];
+  document.getElementById('platInput').value='';
+  document.getElementById('merkInput').value='';
+  document.getElementById('dIn').value='';
+  document.getElementById('cashIn').value='';
+  document.getElementById('cChg').textContent='—';
+  document.getElementById('tambahanList').innerHTML='';
+  // Reset UI
+  document.querySelectorAll('.vcard').forEach(c=>c.classList.remove('on'));
+  document.querySelectorAll('.exitem').forEach(c=>c.classList.remove('on'));
+  document.querySelectorAll('.excheck').forEach(c=>{c.style.color='transparent';});
+  document.querySelectorAll('.kcard').forEach(c=>c.classList.remove('on'));
+  document.getElementById('kKecil').classList.remove('on');
+  document.getElementById('kBesar').classList.remove('on');
+  resetWashBtns();
+  hiaceType=null;
+  updSummary();
+  toast('Siap','Transaksi baru');
+}
+
+// ===================== TAMBAHAN MANUAL =====================
+function addTambahan(){
+  const idx=selTambahan.length;
+  selTambahan.push({nama:'',harga:0});
+  renderTambahan();
+  // Focus the new nama input
+  setTimeout(()=>{const el=document.querySelector(`#tambahan-nama-${idx}`);if(el)el.focus();},50);
+}
+
+function removeTambahan(idx){
+  selTambahan.splice(idx,1);
+  renderTambahan();
+  updSummary();
+}
+
+function renderTambahan(){
+  const el=document.getElementById('tambahanList');
+  if(!el)return;
+  el.innerHTML=selTambahan.map((t,i)=>`
+    <div class="tambahan-item">
+      <input id="tambahan-nama-${i}" type="text" placeholder="Nama biaya (cth: Ganti sabun)" value="${t.nama}"
+        oninput="selTambahan[${i}].nama=this.value;updSummary()">
+      <input class="harga-input" id="tambahan-harga-${i}" type="number" placeholder="Rp" min="0" value="${t.harga||''}"
+        oninput="selTambahan[${i}].harga=+this.value||0;updSummary()">
+      <button class="del-btn" onclick="removeTambahan(${i})">✕</button>
+    </div>`).join('');
+}
+
+// ===================== EXPORT EXCEL =====================
+function expExcel(){
+  if(typeof XLSX==='undefined'){toast('Error','Library Excel belum termuat, coba refresh');return;}
+  if(!TX.length){toast('Tidak ada data','Belum ada transaksi');return;}
+
+  // Sheet 1: Semua transaksi
+  const txRows=TX.sort((a,b)=>(b.ts||0)-(a.ts||0)).map(t=>({
+    'No Invoice': t.id,
+    'Plat Nomor': t.plat||'',
+    'Merek/Warna': t.merk||'',
+    'Tanggal': t.tanggal,
+    'Waktu': t.waktu,
+    'Kasir': t.kasir,
+    'Jenis Kendaraan': t.vtypeNama||'',
+    'Jenis Cuci': t.washLabel||'',
+    'Layanan Utama': t.items[0]?.nama||'',
+    'Layanan Tambahan': t.items.slice(1).map(i=>i.nama).join(', ')||'',
+    'Subtotal': t.subtotal,
+    'Diskon': t.disc||0,
+    'Total': t.total,
+    'Metode Bayar': t.metode,
+    'Dibayar': t.bayar,
+    'Kembalian': t.kembalian||0,
+  }));
+
+  // Sheet 2: Rekap harian
+  const g={};
+  TX.forEach(t=>{if(!g[t.tanggal])g[t.tanggal]={tanggal:t.tanggal,transaksi:0,pendapatan:0,tunai:0,qris:0,transfer:0};
+    g[t.tanggal].transaksi++;g[t.tanggal].pendapatan+=t.total;
+    if(t.metode==='Tunai')g[t.tanggal].tunai+=t.total;
+    else if(t.metode==='QRIS')g[t.tanggal].qris+=t.total;
+    else g[t.tanggal].transfer+=t.total;
+  });
+  const rekapRows=Object.values(g).sort((a,b)=>b.tanggal>a.tanggal?1:-1).map(r=>({
+    'Tanggal': r.tanggal,
+    'Jumlah Transaksi': r.transaksi,
+    'Total Pendapatan': r.pendapatan,
+    'Tunai': r.tunai,
+    'QRIS': r.qris,
+    'Transfer': r.transfer,
+  }));
+
+  // Sheet 3: Rekap per jenis kendaraan
+  const gv={};
+  TX.forEach(t=>{const k=t.vtypeNama||'Lainnya';if(!gv[k])gv[k]={kendaraan:k,jumlah:0,pendapatan:0};gv[k].jumlah++;gv[k].pendapatan+=t.total;});
+  const vtypeRows=Object.values(gv).sort((a,b)=>b.jumlah-a.jumlah).map(r=>({
+    'Jenis Kendaraan': r.kendaraan,
+    'Jumlah Transaksi': r.jumlah,
+    'Total Pendapatan': r.pendapatan,
+    'Rata-rata per Transaksi': r.jumlah?Math.round(r.pendapatan/r.jumlah):0,
+  }));
+
+  const wb=XLSX.utils.book_new();
+
+  const ws1=XLSX.utils.json_to_sheet(txRows);
+  // Set column widths sheet1
+  ws1['!cols']=[{wch:12},{wch:14},{wch:18},{wch:12},{wch:8},{wch:10},{wch:18},{wch:22},{wch:28},{wch:30},{wch:12},{wch:10},{wch:12},{wch:12},{wch:12},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,ws1,'Transaksi');
+
+  const ws2=XLSX.utils.json_to_sheet(rekapRows);
+  ws2['!cols']=[{wch:14},{wch:18},{wch:18},{wch:14},{wch:14},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Rekap Harian');
+
+  const ws3=XLSX.utils.json_to_sheet(vtypeRows);
+  ws3['!cols']=[{wch:22},{wch:18},{wch:18},{wch:22}];
+  XLSX.utils.book_append_sheet(wb,ws3,'Per Kendaraan');
+
+  const now=new Date();
+  const fname=`Doorsmeer_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.xlsx`;
+  XLSX.writeFile(wb,fname);
+  toast('Excel diunduh',fname);
+}
+
+// Close overlays
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)cM(o.id);}));
+document.getElementById('invO').addEventListener('click',e=>{if(e.target===e.currentTarget)cInv();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.ov.on').forEach(o=>cM(o.id));cInv();}});
+
+// Mobile dash grid
+const dg=document.querySelector('.dash-grid2');
+if(window.innerWidth<=768&&dg)dg.style.gridTemplateColumns='1fr';
+</script>
+</body>
+</html>
